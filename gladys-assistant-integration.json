@@ -3,177 +3,767 @@
   "type": "device",
   "name": "Phyn",
   "description": {
-    "en": "Coupure d'eau Phyn",
-    "fr": "Intégration Phyn pour Gladys Assistant.",
-    "de": "Phyn-Integration für Gladys Assistant.",
-    "es": "Integración de Phyn para Gladys Assistant."
+    "en": "Phyn smart water shutoff: leak alerts, valve control, flow and pressure.",
+    "fr": "Coupure d'eau Phyn : alertes fuite, pilotage de la vanne, débit et pression.",
+    "de": "Phyn-Wasserabsperrung: Leckalarme, Ventilsteuerung, Durchfluss und Druck.",
+    "es": "Corte de agua Phyn: alertas de fugas, control de la válvula, caudal y presión."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-phyn:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-phyn/main/cover.png",
   "categories": ["security"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": ["US", "CA"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Phyn account",
+        "fr": "Votre compte Phyn",
+        "de": "Ihr Phyn-Konto",
+        "es": "Su cuenta Phyn"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Phyn devices are reached through the Phyn cloud: enter the e-mail and password of the account you use in the Phyn app. Accounts with two-step verification are not supported.",
+        "fr": "Les appareils Phyn sont joints via le cloud Phyn : saisissez l'e-mail et le mot de passe du compte utilisé dans l'application Phyn. Les comptes avec vérification en deux étapes ne sont pas pris en charge.",
+        "de": "Phyn-Geräte werden über die Phyn-Cloud erreicht: Geben Sie die E-Mail-Adresse und das Passwort des Kontos ein, das Sie in der Phyn-App verwenden. Konten mit Zwei-Faktor-Bestätigung werden nicht unterstützt.",
+        "es": "Los dispositivos Phyn se controlan a través de la nube Phyn: introduzca el correo y la contraseña de la cuenta que usa en la aplicación Phyn. Las cuentas con verificación en dos pasos no son compatibles."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.phyn.com/",
+          "label": {
+            "en": "Phyn website",
+            "fr": "Site de Phyn",
+            "de": "Phyn-Website",
+            "es": "Sitio web de Phyn"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.com",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.com"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "unit_system",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Units",
+        "fr": "Unités",
+        "de": "Einheiten",
+        "es": "Unidades"
+      },
+      "description": {
+        "en": "Temperature and pressure units of the new devices. Volumes are always in liters and cubic meters.",
+        "fr": "Unités de température et de pression des nouveaux appareils. Les volumes sont toujours en litres et mètres cubes.",
+        "de": "Temperatur- und Druckeinheiten neuer Geräte. Volumen immer in Litern und Kubikmetern.",
+        "es": "Unidades de temperatura y presión de los nuevos dispositivos. Los volúmenes siempre en litros y metros cúbicos."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "metric",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "metric",
+          "label": {
+            "en": "°C and bar",
+            "fr": "°C et bar",
+            "de": "°C und bar",
+            "es": "°C y bar"
+          }
+        },
+        {
+          "value": "imperial",
+          "label": {
+            "en": "°F and psi",
+            "fr": "°F et psi",
+            "de": "°F und psi",
+            "es": "°F y psi"
+          }
+        }
       ]
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the Phyn cloud is read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture du cloud Phyn, en secondes (une minute minimum).",
+        "de": "Wie oft die Phyn-Cloud abgefragt wird, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de la nube Phyn, en segundos (un minuto como mínimo)."
       },
       "required": false,
-      "default": 300,
+      "default": 60,
       "min": 60,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the Phyn connection",
+        "fr": "Tester la connexion Phyn",
+        "de": "Phyn-Verbindung testen",
+        "es": "Probar la conexión Phyn"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "alert_received",
+      "label": {
+        "en": "Phyn alert received",
+        "fr": "Alerte Phyn reçue",
+        "de": "Phyn-Warnung empfangen",
+        "es": "Alerta Phyn recibida"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Phyn raised a new alert: leak, freeze risk, high pressure, water detected…",
+        "fr": "Phyn a émis une nouvelle alerte : fuite, risque de gel, pression élevée, eau détectée…",
+        "de": "Phyn hat eine neue Warnung ausgelöst: Leck, Frostgefahr, hoher Druck, Wasser erkannt…",
+        "es": "Phyn emitió una nueva alerta: fuga, riesgo de helada, presión alta, agua detectada…"
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          }
         },
         {
-          "key": "target",
+          "key": "alert_type",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Alert types",
+            "fr": "Types d'alerte",
+            "de": "Warnungstypen",
+            "es": "Tipos de alerta"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "leak",
+              "label": {
+                "en": "Leak",
+                "fr": "Fuite",
+                "de": "Leck",
+                "es": "Fuga"
+              }
+            },
+            {
+              "value": "pinhole_leak",
+              "label": {
+                "en": "Pinhole leak",
+                "fr": "Micro-fuite",
+                "de": "Kleinstleck",
+                "es": "Microfuga"
+              }
+            },
+            {
+              "value": "periodic_leak",
+              "label": {
+                "en": "Recurring flow",
+                "fr": "Écoulement récurrent",
+                "de": "Wiederkehrender Fluss",
+                "es": "Flujo recurrente"
+              }
+            },
+            {
+              "value": "offline_leak",
+              "label": {
+                "en": "Offline leak shutoff",
+                "fr": "Coupure hors ligne sur fuite",
+                "de": "Offline-Leckabsperrung",
+                "es": "Corte por fuga sin conexión"
+              }
+            },
+            {
+              "value": "water_detected",
+              "label": {
+                "en": "Water detected",
+                "fr": "Eau détectée",
+                "de": "Wasser erkannt",
+                "es": "Agua detectada"
+              }
+            },
+            {
+              "value": "freeze_warn",
+              "label": {
+                "en": "Freeze warning",
+                "fr": "Risque de gel",
+                "de": "Frostwarnung",
+                "es": "Aviso de helada"
+              }
+            },
+            {
+              "value": "low_temperature",
+              "label": {
+                "en": "Low temperature",
+                "fr": "Température basse",
+                "de": "Niedrige Temperatur",
+                "es": "Temperatura baja"
+              }
+            },
+            {
+              "value": "temperature",
+              "label": {
+                "en": "Temperature",
+                "fr": "Température",
+                "de": "Temperatur",
+                "es": "Temperatura"
+              }
+            },
+            {
+              "value": "high_pressure",
+              "label": {
+                "en": "High pressure",
+                "fr": "Pression élevée",
+                "de": "Hoher Druck",
+                "es": "Presión alta"
+              }
+            },
+            {
+              "value": "high_humidity",
+              "label": {
+                "en": "High humidity",
+                "fr": "Humidité élevée",
+                "de": "Hohe Feuchtigkeit",
+                "es": "Humedad alta"
+              }
+            },
+            {
+              "value": "low_humidity",
+              "label": {
+                "en": "Low humidity",
+                "fr": "Humidité basse",
+                "de": "Niedrige Feuchtigkeit",
+                "es": "Humedad baja"
+              }
+            },
+            {
+              "value": "humidity",
+              "label": {
+                "en": "Humidity",
+                "fr": "Humidité",
+                "de": "Feuchtigkeit",
+                "es": "Humedad"
+              }
+            },
+            {
+              "value": "battery",
+              "label": {
+                "en": "Low battery",
+                "fr": "Batterie faible",
+                "de": "Batterie schwach",
+                "es": "Batería baja"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "alert_type",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Alert type",
+            "fr": "Type d'alerte",
+            "de": "Warnungstyp",
+            "es": "Tipo de alerta"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Alert message",
+            "fr": "Message de l'alerte",
+            "de": "Warnungsnachricht",
+            "es": "Mensaje de la alerta"
+          }
+        },
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "connection_changed",
+      "label": {
+        "en": "Phyn device online/offline",
+        "fr": "Appareil Phyn en ligne/hors ligne",
+        "de": "Phyn-Gerät online/offline",
+        "es": "Dispositivo Phyn en línea/sin conexión"
+      },
+      "description": {
+        "en": "A Phyn device lost its connection to the Phyn cloud, or got it back.",
+        "fr": "Un appareil Phyn a perdu sa connexion au cloud Phyn, ou l’a retrouvée.",
+        "de": "Ein Phyn-Gerät hat die Verbindung zur Phyn-Cloud verloren oder wiedererlangt.",
+        "es": "Un dispositivo Phyn perdió su conexión con la nube Phyn, o la recuperó."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          }
+        },
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          },
+          "options": [
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Back online",
+                "fr": "De nouveau en ligne",
+                "de": "Wieder online",
+                "es": "De nuevo en línea"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "leak_test_completed",
+      "label": {
+        "en": "Phyn leak test completed",
+        "fr": "Test de fuite Phyn terminé",
+        "de": "Phyn-Lecktest abgeschlossen",
+        "es": "Prueba de fugas Phyn terminada"
+      },
+      "description": {
+        "en": "A leak test of a Phyn shutoff ended, with its result.",
+        "fr": "Un test de fuite d'une coupure d'eau Phyn s'est terminé, avec son résultat.",
+        "de": "Ein Lecktest einer Phyn-Absperrung ist beendet, mit Ergebnis.",
+        "es": "Una prueba de fugas de un corte de agua Phyn terminó, con su resultado."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          }
+        },
+        {
+          "key": "result",
+          "type": "multi_select",
+          "label": {
+            "en": "Result",
+            "fr": "Résultat",
+            "de": "Ergebnis",
+            "es": "Resultado"
+          },
+          "options": [
+            {
+              "value": "ok",
+              "label": {
+                "en": "No leak",
+                "fr": "Aucune fuite",
+                "de": "Kein Leck",
+                "es": "Sin fugas"
+              }
+            },
+            {
+              "value": "warning",
+              "label": {
+                "en": "Warning",
+                "fr": "Avertissement",
+                "de": "Warnung",
+                "es": "Advertencia"
+              }
+            },
+            {
+              "value": "leak",
+              "label": {
+                "en": "Leak found",
+                "fr": "Fuite détectée",
+                "de": "Leck gefunden",
+                "es": "Fuga detectada"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "result",
+          "type": "string",
+          "label": {
+            "en": "Result",
+            "fr": "Résultat",
+            "de": "Ergebnis",
+            "es": "Resultado"
+          }
+        },
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_valve",
+      "label": {
+        "en": "Open or close the Phyn valve",
+        "fr": "Ouvrir ou fermer la vanne Phyn",
+        "de": "Phyn-Ventil öffnen oder schließen",
+        "es": "Abrir o cerrar la válvula Phyn"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Shut off the water of the house, or turn it back on.",
+        "fr": "Coupe l'eau de la maison, ou la rétablit.",
+        "de": "Sperrt das Wasser des Hauses ab oder stellt es wieder an.",
+        "es": "Corta el agua de la casa, o la vuelve a abrir."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          },
           "required": true
+        },
+        {
+          "key": "state",
+          "type": "select",
+          "required": true,
+          "default": "close",
+          "label": {
+            "en": "Valve",
+            "fr": "Vanne",
+            "de": "Ventil",
+            "es": "Válvula"
+          },
+          "options": [
+            {
+              "value": "close",
+              "label": {
+                "en": "Close (shut off the water)",
+                "fr": "Fermer (couper l'eau)",
+                "de": "Schließen (Wasser absperren)",
+                "es": "Cerrar (cortar el agua)"
+              }
+            },
+            {
+              "value": "open",
+              "label": {
+                "en": "Open",
+                "fr": "Ouvrir",
+                "de": "Öffnen",
+                "es": "Abrir"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "valve_open",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Valve open",
+            "fr": "Vanne ouverte",
+            "de": "Ventil offen",
+            "es": "Válvula abierta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_away_mode",
+      "label": {
+        "en": "Set the Phyn away mode",
+        "fr": "Régler le mode absence Phyn",
+        "de": "Phyn-Abwesenheitsmodus einstellen",
+        "es": "Ajustar el modo ausencia Phyn"
+      },
+      "description": {
+        "en": "Away mode makes Phyn react to any water use while the house is empty.",
+        "fr": "Le mode absence fait réagir Phyn à tout usage d'eau quand la maison est vide.",
+        "de": "Im Abwesenheitsmodus reagiert Phyn auf jede Wassernutzung im leeren Haus.",
+        "es": "El modo ausencia hace que Phyn reaccione a cualquier uso de agua con la casa vacía."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          },
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "label": {
+            "en": "Away mode on",
+            "fr": "Mode absence activé",
+            "de": "Abwesenheitsmodus an",
+            "es": "Modo ausencia activado"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "away_mode",
+          "type": "boolean",
+          "label": {
+            "en": "Away mode on",
+            "fr": "Mode absence activé",
+            "de": "Abwesenheitsmodus an",
+            "es": "Modo ausencia activado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "run_leak_test",
+      "label": {
+        "en": "Run a Phyn leak test",
+        "fr": "Lancer un test de fuite Phyn",
+        "de": "Phyn-Lecktest starten",
+        "es": "Iniciar una prueba de fugas Phyn"
+      },
+      "description": {
+        "en": "Closes the valve for a few minutes to look for a hidden leak.",
+        "fr": "Ferme la vanne quelques minutes pour chercher une fuite cachée.",
+        "de": "Schließt das Ventil einige Minuten, um ein verstecktes Leck zu finden.",
+        "es": "Cierra la válvula unos minutos para buscar una fuga oculta."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          },
+          "required": true
+        },
+        {
+          "key": "extended",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "label": {
+            "en": "Extended test",
+            "fr": "Test approfondi",
+            "de": "Erweiterter Test",
+            "es": "Prueba ampliada"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "started",
+          "type": "boolean",
+          "label": {
+            "en": "Test started",
+            "fr": "Test lancé",
+            "de": "Test gestartet",
+            "es": "Prueba iniciada"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh",
+      "label": {
+        "en": "Refresh Phyn now",
+        "fr": "Rafraîchir Phyn maintenant",
+        "de": "Phyn jetzt aktualisieren",
+        "es": "Actualizar Phyn ahora"
+      },
+      "description": {
+        "en": "Reads every Phyn device now instead of waiting for the next refresh.",
+        "fr": "Lit tous les appareils Phyn maintenant, sans attendre le prochain rafraîchissement.",
+        "de": "Liest alle Phyn-Geräte sofort, ohne auf die nächste Aktualisierung zu warten.",
+        "es": "Lee todos los dispositivos Phyn ahora, sin esperar la próxima actualización."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "devices",
+          "type": "number",
+          "label": {
+            "en": "Devices read",
+            "fr": "Appareils lus",
+            "de": "Gelesene Geräte",
+            "es": "Dispositivos leídos"
+          }
+        },
+        {
+          "key": "active_alerts",
+          "type": "number",
+          "label": {
+            "en": "Active alerts",
+            "fr": "Alertes actives",
+            "de": "Aktive Warnungen",
+            "es": "Alertas activas"
+          }
+        },
+        {
+          "key": "leaks",
+          "type": "number",
+          "label": {
+            "en": "Devices reporting a leak",
+            "fr": "Appareils signalant une fuite",
+            "de": "Geräte mit Leck",
+            "es": "Dispositivos con fuga"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "water_overview",
+      "label": {
+        "en": "Phyn water overview",
+        "fr": "Vue d'ensemble de l'eau Phyn",
+        "de": "Phyn-Wasserübersicht",
+        "es": "Resumen del agua Phyn"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Valve, alerts, flow, pressure and water used today, with a shutoff button.",
+        "fr": "Vanne, alertes, débit, pression et conso du jour, avec un bouton de coupure.",
+        "de": "Ventil, Warnungen, Durchfluss, Druck und Tagesverbrauch, mit Absperrtaste.",
+        "es": "Válvula, alertas, caudal, presión y consumo del día, con botón de corte."
+      },
+      "icon": "droplet",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Phyn device",
+            "fr": "Appareil Phyn",
+            "de": "Phyn-Gerät",
+            "es": "Dispositivo Phyn"
+          }
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ]
 }

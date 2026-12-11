@@ -1,77 +1,122 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { VALVE_ID } from './helpers/fakePhyn.js';
+import { startIntegration } from './helpers/setup.js';
+import { WATER_OVERVIEW_WIDGET } from '../src/widgets.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const VALVE = 'ext:test-integration:shutoff-valve:A1B2C3D4E5F6';
+const SENSOR = 'ext:test-integration:water-sensor:PW1-77AA';
+const LANGUAGES = ['en', 'fr', 'de', 'es'];
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(gladys, settings = {}, language = 'en') {
+  const ack = await gladys.fake.widgetGet(WATER_OVERVIEW_WIDGET, { settings, language });
+  assert.equal(ack.success, true);
+  return ack.data.content;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+// Every multi-language text of a content carries the four languages.
+function assertTranslated(value, where = 'content') {
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => assertTranslated(item, `${where}[${i}]`));
+  } else if (value && typeof value === 'object') {
+    if ('en' in value) {
+      for (const lang of LANGUAGES) {
+        assert.equal(typeof value[lang], 'string', `${where}.${lang}`);
+      }
+      return;
+    }
+    for (const [key, child] of Object.entries(value)) {
+      assertTranslated(child, `${where}.${key}`);
+    }
   }
-});
+}
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the valve overview fits the widget vocabulary and budget', async (t) => {
+  const { gladys } = await startIntegration(t);
+  const widget = await content(gladys);
+  assert.deepEqual(validateWidgetContent(widget), []);
+  assertTranslated(widget);
+  const tiles = widget.components.filter((c) => c.type === 'value').map((c) => c.device_feature);
+  assert.deepEqual(tiles, [
+    `${VALVE}:flow`,
+    `${VALVE}:pressure`,
+    `${VALVE}:temperature`,
+    `${VALVE}:consumption-today`,
+  ]);
+  const published = new Set(
+    gladys.fake.discoveredDevices.flatMap((d) => d.features.map((f) => f.external_id)),
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
+  for (const tile of tiles) {
+    assert.ok(published.has(tile), `${tile} is a published feature`);
   }
+  const status = widget.components.find((c) => c.type === 'status');
+  assert.equal(status.items[0].value.en, 'Open');
+  assert.equal(status.items[1].value.en, 'None');
+  const buttons = widget.components.filter((c) => c.type === 'button').map((c) => c.action.key);
+  assert.deepEqual(buttons, ['close_valve', 'leak_test']);
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
+test('a closed valve offers to open it, and alerts are listed', async (t) => {
+  const { gladys, cloud, service } = await startIntegration(t);
+  cloud.states[VALVE_ID].sov_status = { v: 'Close' };
+  cloud.alertSummary = { [VALVE_ID]: { leak: 1, high_pressure: 1 } };
+  await service.refresh();
+  const widget = await content(gladys, { device: VALVE });
+  assert.deepEqual(validateWidgetContent(widget), []);
+  const status = widget.components.find((c) => c.type === 'status');
+  assert.equal(status.items[0].value.fr, 'Fermée');
+  assert.equal(status.items[1].value.en, 'Leak, Pressure');
+  const open = widget.components.find((c) => c.type === 'button');
+  assert.equal(open.action.key, 'open_valve');
+  assert.equal(open.action.confirm, true);
 });
 
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
+test('the water sensor overview', async (t) => {
+  const { gladys } = await startIntegration(t);
+  const widget = await content(gladys, { device: SENSOR });
+  assert.deepEqual(validateWidgetContent(widget), []);
+  assertTranslated(widget);
+  assert.equal(widget.components.filter((c) => c.type === 'button').length, 0);
+  const status = widget.components.find((c) => c.type === 'status');
+  assert.equal(status.items[0].value.de, 'Trocken');
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('without any device, the widget says what to do', async (t) => {
+  const { createCloud } = await import('./helpers/fakePhyn.js');
+  const cloud = createCloud();
+  cloud.homes = [];
+  const { gladys } = await startIntegration(t, { cloud });
+  const widget = await content(gladys);
+  assert.deepEqual(validateWidgetContent(widget), []);
+  assert.match(widget.components[0].text.es, /Descubrimiento/);
+});
+
+test('the buttons close and open the valve and start a leak test', async (t) => {
+  const { gladys, cloud } = await startIntegration(t);
+  const close = await gladys.fake.widgetAction(WATER_OVERVIEW_WIDGET, 'close_valve', {
+    device: VALVE,
+  });
+  assert.equal(close.success, true);
+  assert.equal(close.data.message.en, 'Closing the water valve…');
+  assert.equal(cloud.states[VALVE_ID].sov_status.v, 'Close');
+
+  await gladys.fake.widgetAction(WATER_OVERVIEW_WIDGET, 'open_valve', { device: VALVE });
+  assert.equal(cloud.states[VALVE_ID].sov_status.v, 'Open');
+
+  const leakTest = await gladys.fake.widgetAction(WATER_OVERVIEW_WIDGET, 'leak_test', {
+    device: VALVE,
+  });
+  assert.match(leakTest.data.message.fr, /Test de fuite lancé/);
+  assert.equal(cloud.states[VALVE_ID].sov_status.v, 'LeakExp');
+
+  const unknown = await gladys.fake.widgetAction(WATER_OVERVIEW_WIDGET, 'explode', {
+    device: VALVE,
+  });
+  assert.equal(unknown.success, false);
+});
+
+test('every read nudges the widget', async (t) => {
+  const { gladys } = await startIntegration(t);
+  assert.ok(gladys.fake.widgetRefreshes.includes(WATER_OVERVIEW_WIDGET));
 });

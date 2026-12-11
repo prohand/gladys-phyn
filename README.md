@@ -1,8 +1,8 @@
 # Phyn
 
-Coupure d'eau Phyn
+Control your Phyn smart water shutoff from Gladys: valve, away mode, auto shutoff, leak alerts, flow, pressure, temperature and water usage, through the Phyn cloud.
 
-_Intégration Phyn pour Gladys Assistant._
+_Pilotez votre coupure d'eau Phyn depuis Gladys._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 
@@ -13,6 +13,13 @@ An external integration for [Gladys Assistant](https://gladysassistant.com), bui
 From Gladys: **Integrations** → external integrations store → **Phyn** → **Install**.
 
 User documentation: [English](docs/en.md) · [Français](docs/fr.md) · [Deutsch](docs/de.md) · [Español](docs/es.md).
+
+## Supported devices
+
+- Phyn Plus smart water shutoff (PP1, PP2)
+- Phyn Smart Water Sensor (PW1)
+
+Phyn has no local API: the integration uses the Phyn cloud, like the Phyn app and the [Home Assistant integration](https://github.com/jordanruthe/homeassistant-phyn) it is modelled on.
 
 ## Develop
 

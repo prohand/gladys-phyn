@@ -7,8 +7,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { DEVICE_BLUEPRINTS, SCENE_TRIGGER_KEYS } from '../src/devices/index.js';
+import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
+import { registerHandlers } from '../src/app.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
+import { SCENE_TRIGGERS } from '../src/service.js';
 import { WIDGETS } from '../src/widgets.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
 
@@ -29,8 +31,8 @@ const allFields = [
   ...(manifest.widgets ?? []).flatMap((widget) => widget.settings ?? []),
 ];
 
-// Actions registered outside the blueprints (see index.js).
-const REGISTRY_LEVEL_ACTIONS = ['identify'];
+const SCENE_TRIGGER_KEYS = Object.values(SCENE_TRIGGERS);
+const LANGUAGES = ['en', 'fr', 'de', 'es'];
 
 // Manifest fields older Gladys releases reject as unknown, with the first
 // release accepting them. The store validator refuses a manifest whose
@@ -57,13 +59,15 @@ function isAtLeast(version, required) {
   return true;
 }
 
-test('every manifest action has a registered handler', () => {
-  const handled = new Set([
-    ...DEVICE_BLUEPRINTS.flatMap((bp) => Object.keys(bp.actions ?? {})),
-    ...REGISTRY_LEVEL_ACTIONS,
-  ]);
+test('every manifest action has a registered handler', async (t) => {
+  // Without credentials the handlers answer without reaching Phyn; an action
+  // without a handler would be acked "not implemented".
+  const gladys = createFakeGladys({ config: {} });
+  const app = registerHandlers(gladys);
+  t.after(() => app.service.stop());
   for (const action of manifest.actions ?? []) {
-    assert.ok(handled.has(action.key), `manifest action "${action.key}" has no handler`);
+    const ack = await gladys.fake.action(action.key, {});
+    assert.equal(ack.success, true, `manifest action "${action.key}" has no handler`);
   }
 });
 
@@ -201,4 +205,32 @@ test('field placeholders are multi-language objects', () => {
     assert.equal(typeof field.placeholder, 'object', `field "${field.key}": placeholder`);
     assert.ok(field.placeholder.en, `field "${field.key}": placeholder needs an English text`);
   }
+});
+
+test('every multi-language text of the manifest is in English, French, German and Spanish', () => {
+  // A text is an object with an `en` key; walk the whole manifest.
+  const walk = (value, where) => {
+    if (Array.isArray(value)) {
+      value.forEach((item, i) => walk(item, `${where}[${i}]`));
+    } else if (value && typeof value === 'object') {
+      if (typeof value.en === 'string') {
+        for (const lang of LANGUAGES) {
+          assert.ok(value[lang], `${where} has no "${lang}" text`);
+        }
+        return;
+      }
+      for (const [key, child] of Object.entries(value)) {
+        walk(child, `${where}.${key}`);
+      }
+    }
+  };
+  walk(manifest, 'manifest');
+});
+
+test('Phyn is cloud only, sold in the United States and Canada', () => {
+  assert.deepEqual(manifest.transports, ['cloud']);
+  assert.ok(manifest.countries.every((code) => /^[A-Z]{2}$/.test(code)));
+  // `countries` is unknown to the older cores.
+  assert.ok(isAtLeast(minGladysVersion(), [5, 3, 0]), 'countries requires gladys_version >= 5.3.0');
+  assert.ok(!('GLADYS_PREFER_LOCAL' in DEFAULT_CONFIG), 'no local transport to prefer');
 });
