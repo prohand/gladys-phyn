@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 
 - First version of the Phyn integration, created from the Gladys JavaScript template.
@@ -30,4 +32,5 @@ the notes of the version's GitHub Release.
 
 - The demo devices, the Open-Meteo weather example and their tests, from the template.
 
-[Unreleased]: https://github.com/prohand/gladys-phyn/commits/main
+[Unreleased]: https://github.com/prohand/gladys-phyn/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-phyn/releases/tag/v1.1.0
