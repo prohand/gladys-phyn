@@ -2,7 +2,7 @@
   "name": "gladys-phyn",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Phyn smart water shutoff integration for Gladys Assistant.",
   "type": "module",
   "main": "index.js",
   "scripts": {

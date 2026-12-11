@@ -31,16 +31,19 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          entry point: creates the SDK client, calls registerHandlers, connects
+src/app.js                        SDK wiring: every handler, registered before connect()
+src/service.js                    Phyn service: session, device list, refresh loop, scene events
+src/phyn/srp.js, cognito.js       Phyn account login (AWS Cognito SRP, no dependency)
+src/phyn/api.js                   Phyn cloud REST client (api.phyn.com)
+src/devices/index.js              registry of the device blueprints (by Phyn product code)
+src/devices/<type>.js             one device type per file (buildDevice, read, states, setValue)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/config.js, src/units.js       DEFAULT_CONFIG (mirrors the manifest defaults), US units -> Gladys
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/en.md, fr.md, de.md, es.md   user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake Phyn cloud
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
